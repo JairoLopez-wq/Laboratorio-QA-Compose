@@ -24,3 +24,6 @@ Durante el desarrollo, la lógica base evolucionó hacia un sistema mucho más r
 
 ## 💡 Reflexión Técnica
 Este proyecto es una práctica directa de cómo la mentalidad de calidad y aseguramiento (QA) debe integrarse desde el momento en que se escribe el código. La estabilidad no se prueba al final, se programa desde el primer campo de texto.# Laboratorio-QA-Compose
+## 📝 Versiones
+- **v1.1 (Feb 2026):** Añadido historial con LazyColumn y manejo de estado con lista inmutable.
+- v1.0: Versión inicial.

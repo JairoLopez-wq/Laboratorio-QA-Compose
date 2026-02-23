@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
@@ -39,13 +41,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+//Dar Feedback de los intentos del ususario
+//Guardar el mensaje y el color para que se consistente
+//por ser data class Kotlin genera automaticamente equals(), hasCode() toString.
+data class RegistroAtaque(
+    val mensaje: String,
+    val color: Color
+)
 
 @Preview
 @Composable
 fun LaboratorioQA() {
     var inputDelUsuario by remember { mutableStateOf("") }
-    var mensajeDelSistema by remember { mutableStateOf("Esperando ataque...") }
-    var colorDelMensaje by remember { mutableStateOf(Color.Gray) }
+
+    // Usamos lista inmutable y la reemplazamos entera en lugar de MutableList
+//    para que Compose detecte el cambio y recompose.
+    var historialAtaques by remember { mutableStateOf(listOf<RegistroAtaque>()) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -86,27 +98,35 @@ fun LaboratorioQA() {
                 val textoLimpio = inputDelUsuario.trim()
                 // Prevención: Validamos si el campo quedó vacío antes de intentar cualquier conversión matemática.
                 if (textoLimpio.isEmpty()) {
-                    mensajeDelSistema = "⚠\uFE0F CUIDADO: El campo está vacío. Ingresa un número."
-                    colorDelMensaje = Color(0xFFFFA500)
+                    val nuevoRegistro = RegistroAtaque(
+                        "⚠\uFE0F CUIDADO: El campo está vacío. Ingresa un número.",
+                        Color(0xFFFFA500)
+                    )
+                    historialAtaques = listOf(nuevoRegistro) + historialAtaques
                 } else {
                     // Seguridad: Encapsulamos la conversión a Double dentro de un runCatching.
                     // Esto evita un "Crash" (NumberFormatException) si el usuario logra inyectar letras o símbolos.
                     val resultadoMision = runCatching {
                         textoLimpio.toDouble()
                     }
-
                     if (resultadoMision.isSuccess) {
                         val saldoFinal = resultadoMision.getOrDefault(0.0)
-                        mensajeDelSistema = $$"✅ ÉXITO: Saldo procesado: $$${saldoFinal}"
-                        Green.also { colorDelMensaje = it }
+                        val nuevoRegistro = RegistroAtaque(
+                            "✅ ÉXITO: Saldo procesado: $saldoFinal",
+                            Green
+                        )
+                        historialAtaques = listOf(nuevoRegistro) + historialAtaques
                     } else {
                         // Manejo de Errores: Extraemos el mensaje real del fallo para propósitos de debugging.
                         val errorReal = resultadoMision.exceptionOrNull()?.message
-                        mensajeDelSistema =
-                            "ATAQUE BLOQUEADO.\nEl usuario intentó meter No Números.\nError interno: $errorReal"
-                        colorDelMensaje = Color(0xFFFF5252)
+                        val nuevoRegistro = RegistroAtaque(
+                            "ATAQUE BLOQUEADO.\nEl usuario intentó meter un No Número s.\nError interno: $errorReal",
+                            Color(0xFFFF5252)
+                        )
+                        historialAtaques = listOf(nuevoRegistro) + historialAtaques
                     }
                 }
+                inputDelUsuario = ""
             },
             colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
             modifier = Modifier
@@ -115,23 +135,29 @@ fun LaboratorioQA() {
         ) {
             Text("Lanzar Ataque", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
-        Column(
+        // Usamos LazyColumn porque el historial puede crecer mucho.
+        // LazyColumn solo renderiza los items visibles, ahorrando memoria.
+        LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.Black)
                 .padding(16.dp)
         ) {
-            Text(
-                text = "ESTADO DEL SISTEMA",
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = mensajeDelSistema,
-                color = colorDelMensaje,
-                fontSize = 18.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+            item {
+                Text(
+                    text = "ESTADO DEL SISTEMA",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            items(historialAtaques) { registro ->
+                Text(
+                    text = registro.mensaje,
+                    color = registro.color,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
+            }
         }
     }
 
